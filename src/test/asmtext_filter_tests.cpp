@@ -558,3 +558,33 @@ TEST_CASE("control characters in a symbol name are escaped in the JSON", "[json]
                            return static_cast<unsigned char>(c) < 0x20 && c != '\n';
                        }));
 }
+
+TEST_CASE("AVR interrupt handlers aren't hidden as runtime functions", "[binary]")
+{
+    // avr-gcc names an ISR after its vector, e.g. ISR(TIMER0_COMP_vect) becomes __vector_10 (CE#7361)
+    const std::string dump = objdumpFunction("__vector_10", "/app/example.c", 1) +
+                             objdumpFunction("__vector_default", "/app/example.c", 1) +
+                             objdumpFunction("__divmodhi4", "/opt/compiler-explorer/avr/libgcc/lib1funcs.S", 1);
+
+    AsmParser::Filter filter;
+    filter.binary = true;
+
+    SECTION("without filtering library code")
+    {
+        const auto output = parseObjdump(dump, filter);
+
+        CHECK(hasLine(output, "__vector_10:"));
+        CHECK(hasLine(output, "__vector_default:"));
+        CHECK_FALSE(hasLine(output, "__divmodhi4:"));
+    }
+
+    SECTION("when filtering library code")
+    {
+        filter.library_functions = true;
+        const auto output = parseObjdump(dump, filter);
+
+        CHECK(hasLine(output, "__vector_10:"));
+        CHECK(hasLine(output, "__vector_default:"));
+        CHECK_FALSE(hasLine(output, "__divmodhi4:"));
+    }
+}
