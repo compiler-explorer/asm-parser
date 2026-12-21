@@ -18,6 +18,7 @@ Other parameters:
 * `-nocompat` Leaves some experimental extra information
 * `-stdin` Reads assembly from STDIN instead of from a given file
 * `-outputtext` Instead of writing to JSON, output the filtered assemblys
+* `-debugdump` Also writes the parser's internal state to `./asm-parser-debugdump.json` (only for assembly text, not with `-binary`, `-stdin` or `-objdump`)
 * `-objdump <path> -- <objdump arguments>` Runs objdump itself (without a shell) and parses its output as it comes in, implies `-binary`. Everything after `--` is passed to objdump as-is. Exits with a non-zero code when objdump can't be started or fails
 
 
@@ -33,7 +34,7 @@ Or let asm-parser run objdump, which doesn't need a shell:
 
 ### Building locally (debug build)
 
-You'll need `gcc` 12 or later (or hack your settings to support your compiler).
+You'll need `gcc` 10 or later (or hack your settings to support your compiler).
 
 1. `setup.sh` sets up a venv, installs conan2 in it and uses that to install packages (fmt needs to be explicitly built for some reason):
 ```
