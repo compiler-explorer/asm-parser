@@ -1,7 +1,11 @@
 #pragma once
 
+#include <charconv>
+#include <concepts>
 #include <iosfwd>
 #include <memory>
+#include <string>
+#include <string_view>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -19,11 +23,64 @@ enum class jsonopt
     prefixwithcomma
 };
 
+// Collects the output in a buffer and hands it to the stream in large chunks, every separate << on an ostream is
+//  relatively expensive and the JSON is written in many tiny pieces
+class JsonOutput
+{
+    private:
+    static constexpr size_t flushThreshold = 64 * 1024;
+
+    std::ostream &stream;
+    std::string buffer;
+
+    void maybeFlush()
+    {
+        if (this->buffer.size() >= flushThreshold)
+            this->flush();
+    }
+
+    public:
+    explicit JsonOutput(std::ostream &stream);
+    ~JsonOutput();
+
+    JsonOutput(const JsonOutput &) = delete;
+    JsonOutput &operator=(const JsonOutput &) = delete;
+
+    void flush();
+
+    JsonOutput &operator<<(const std::string_view text)
+    {
+        this->buffer.append(text);
+        this->maybeFlush();
+        return *this;
+    }
+
+    JsonOutput &operator<<(const char c)
+    {
+        this->buffer.push_back(c);
+        this->maybeFlush();
+        return *this;
+    }
+
+    template <std::integral T>
+    JsonOutput &operator<<(const T value)
+    {
+        char digits[24];
+        const auto result = std::to_chars(std::begin(digits), std::end(digits), value);
+        this->buffer.append(digits, result.ptr);
+        this->maybeFlush();
+        return *this;
+    }
+
+    // Appends the text as the contents of a JSON string
+    void appendEscaped(std::string_view text);
+};
+
 class JsonWriter
 {
     protected:
     const Filter filter;
-    std::ostream &out;
+    JsonOutput out;
     const std::vector<std::unique_ptr<asm_line_v>> &lines;
     const std::vector<asm_labelpair> labels;
 

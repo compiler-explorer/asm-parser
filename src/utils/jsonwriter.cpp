@@ -19,38 +19,62 @@ void AsmParser::JsonWriter::setReproducible()
     this->reproducible = true;
 }
 
-std::string escape(const std::string_view in)
+AsmParser::JsonOutput::JsonOutput(std::ostream &stream) : stream(stream)
 {
-    std::string out;
-    out.reserve(in.length());
-    for (auto c : in)
+    this->buffer.reserve(flushThreshold + 1024);
+}
+
+AsmParser::JsonOutput::~JsonOutput()
+{
+    this->flush();
+}
+
+void AsmParser::JsonOutput::flush()
+{
+    if (!this->buffer.empty())
     {
+        this->stream.write(this->buffer.data(), static_cast<std::streamsize>(this->buffer.size()));
+        this->buffer.clear();
+    }
+}
+
+void AsmParser::JsonOutput::appendEscaped(const std::string_view text)
+{
+    // copy everything that doesn't need escaping in one go
+    auto runStart = text.begin();
+    for (auto it = text.begin(); it != text.end(); ++it)
+    {
+        const auto c = static_cast<unsigned char>(*it);
+        if (c >= 0x20 && c != '\\' && c != '"')
+            continue;
+
+        this->buffer.append(runStart, it);
+        runStart = it + 1;
+
         if (c == '\t')
         {
-            out += "\\t";
+            this->buffer += "\\t";
         }
         else if (c == '\\')
         {
-            out += "\\\\";
+            this->buffer += "\\\\";
         }
         else if (c == '"')
         {
-            out += "\\\"";
-        }
-        else if (static_cast<unsigned char>(c) < 0x20)
-        {
-            // other control characters aren't allowed in a JSON string, e.g. a broken symbol table can put them in names
-            constexpr char hexdigits[] = "0123456789abcdef";
-            out += "\\u00";
-            out += hexdigits[(static_cast<unsigned char>(c) >> 4) & 0xF];
-            out += hexdigits[static_cast<unsigned char>(c) & 0xF];
+            this->buffer += "\\\"";
         }
         else
         {
-            out += c;
+            // other control characters aren't allowed in a JSON string, e.g. a broken symbol table can put them in names
+            constexpr char hexdigits[] = "0123456789abcdef";
+            this->buffer += "\\u00";
+            this->buffer += hexdigits[(c >> 4) & 0xF];
+            this->buffer += hexdigits[c & 0xF];
         }
     }
-    return out;
+    this->buffer.append(runStart, text.end());
+
+    this->maybeFlush();
 }
 
 void AsmParser::JsonWriter::writeKeyName(const char *key)
@@ -60,7 +84,9 @@ void AsmParser::JsonWriter::writeKeyName(const char *key)
 
 void AsmParser::JsonWriter::writeKeyName(const std::string_view key)
 {
-    this->out << "\"" << escape(key) << "\": ";
+    this->out << "\"";
+    this->out.appendEscaped(key);
+    this->out << "\": ";
 }
 
 void AsmParser::JsonWriter::writeKvNull(const char *key, const jsonopt opts)
@@ -84,7 +110,9 @@ void AsmParser::JsonWriter::writeValue(const std::string &value, const jsonopt o
     if (opts == jsonopt::prefixwithcomma)
         this->out << ", ";
 
-    this->out << "\"" << escape(value) << "\"";
+    this->out << "\"";
+    this->out.appendEscaped(value);
+    this->out << "\"";
 
     if (opts == jsonopt::trailingcomma)
         this->out << ", ";
@@ -98,7 +126,9 @@ void AsmParser::JsonWriter::writeValue(const std::string_view value, const jsono
     if (opts == jsonopt::prefixwithcomma)
         this->out << ", ";
 
-    this->out << "\"" << escape(value) << "\"";
+    this->out << "\"";
+    this->out.appendEscaped(value);
+    this->out << "\"";
 
     if (opts == jsonopt::trailingcomma)
         this->out << ", ";
@@ -412,6 +442,8 @@ void AsmParser::JsonWriter::JsonWriter::write()
     this->out << "}";
     if (this->prettyPrint)
         this->out << "\n";
+
+    this->out.flush();
 }
 
 
@@ -660,4 +692,6 @@ void AsmParser::DebugJsonWriter::write()
     this->out << "}";
     if (this->prettyPrint)
         this->out << "\n";
+
+    this->out.flush();
 }
