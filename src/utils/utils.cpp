@@ -1,4 +1,5 @@
 #include "utils.hpp"
+#include <algorithm>
 #include <chrono>
 
 #ifdef _WIN32
@@ -24,6 +25,17 @@ int8_t AsmParser::hex2int(const char c)
 
 size_t AsmParser::ustrlen(const std::string_view s)
 {
+    // Plain ASCII is one character per byte in any multibyte encoding, which saves going through mblen() for
+    //  every character. A NUL ends the count in mblen(), so that's left to the slow path.
+    const bool isPlainAscii = std::all_of(s.begin(), s.end(),
+                                          [](const char c)
+                                          {
+                                              const auto uc = static_cast<unsigned char>(c);
+                                              return uc != 0 && uc < 0x80;
+                                          });
+    if (isPlainAscii)
+        return s.length();
+
     const char *cstrptr = s.data();
 
     mblen(nullptr, 0);
