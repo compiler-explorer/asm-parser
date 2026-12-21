@@ -10,6 +10,7 @@
 #include <iterator>
 #include <string_view>
 #include <unordered_map>
+#include <utility>
 
 namespace
 {
@@ -105,7 +106,7 @@ void AsmParser::ObjDumpParser::eol()
         }
         else
         {
-            lines.push_back(this->state.currentLine);
+            lines.push_back(std::move(this->state.currentLine));
             if (hidden)
                 this->hiddenLines++;
         }
