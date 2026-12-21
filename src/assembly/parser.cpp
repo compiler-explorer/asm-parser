@@ -714,7 +714,9 @@ void AsmParser::AssemblyTextParser::removeUnused()
     bool isUsedThroughAlias = false;
     bool isDataUsedThroughAlias = false;
 
-    for (auto it = this->lines.begin(); it != this->lines.end();)
+    // kept lines are moved forward over the removed ones, erasing them one by one would make this quadratic
+    auto kept = this->lines.begin();
+    for (auto it = this->lines.begin(); it != this->lines.end(); ++it)
     {
         auto &line = *it;
         removeOnlyThis = false;
@@ -770,7 +772,6 @@ void AsmParser::AssemblyTextParser::removeUnused()
         {
             // filter this out
             this->state.filteredlines.push_back(std::move(line));
-            it = this->lines.erase(it);
         }
         else
         {
@@ -799,9 +800,13 @@ void AsmParser::AssemblyTextParser::removeUnused()
                 }
             }
 
-            ++it;
+            if (kept != it)
+                *kept = std::move(line);
+            ++kept;
         }
     }
+
+    this->lines.erase(kept, this->lines.end());
 }
 
 void AsmParser::AssemblyTextParser::fromStream(std::istream &in)
