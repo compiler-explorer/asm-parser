@@ -474,6 +474,14 @@ TEST_CASE("Windows source paths from a mingw build", "[windows]")
         CHECK(hasLine(output, "pre_c_init:"));
     }
 
+    SECTION("addresses above 4 GB are kept whole")
+    {
+        const auto output = parseObjdump(dump, filter);
+
+        // pre_c_init starts at 0x140001010
+        CHECK(output.json.find(R"("address": 5368713232)") != std::string::npos);
+    }
+
     SECTION("the user's functions are kept as user code")
     {
         filter.library_functions = true;

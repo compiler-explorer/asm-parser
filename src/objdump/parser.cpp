@@ -298,7 +298,7 @@ void AsmParser::ObjDumpParser::actually_address()
                 //  because it most likely won't get to the last/first hex chunk this way.
                 //  Otherwise makes gcc think it's gonna be bigger than a int64_t and complain about potential overflows.
                 //  (or maybe some other bit of the code is wrong??)
-                addr += hint << bitsdone;
+                addr += static_cast<int64_t>(hint) << bitsdone;
             }
             bitsdone += 4;
         }
