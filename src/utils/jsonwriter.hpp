@@ -1,13 +1,17 @@
 #pragma once
 
+#include <cstdint>
 #include <iosfwd>
 #include <memory>
+#include <string>
+#include <string_view>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
 
 #include "../types/filter.hpp"
 #include "../types/line.hpp"
+#include "jsonoutput.hpp"
 
 namespace AsmParser
 {
@@ -23,7 +27,7 @@ class JsonWriter
 {
     protected:
     const Filter filter;
-    std::ostream &out;
+    JsonOutput out;
     const std::vector<std::unique_ptr<asm_line_v>> &lines;
     const std::vector<asm_labelpair> labels;
 

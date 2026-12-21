@@ -19,40 +19,6 @@ void AsmParser::JsonWriter::setReproducible()
     this->reproducible = true;
 }
 
-std::string escape(const std::string_view in)
-{
-    std::string out;
-    out.reserve(in.length());
-    for (auto c : in)
-    {
-        if (c == '\t')
-        {
-            out += "\\t";
-        }
-        else if (c == '\\')
-        {
-            out += "\\\\";
-        }
-        else if (c == '"')
-        {
-            out += "\\\"";
-        }
-        else if (static_cast<unsigned char>(c) < 0x20)
-        {
-            // other control characters aren't allowed in a JSON string, e.g. a broken symbol table can put them in names
-            constexpr char hexdigits[] = "0123456789abcdef";
-            out += "\\u00";
-            out += hexdigits[(static_cast<unsigned char>(c) >> 4) & 0xF];
-            out += hexdigits[static_cast<unsigned char>(c) & 0xF];
-        }
-        else
-        {
-            out += c;
-        }
-    }
-    return out;
-}
-
 void AsmParser::JsonWriter::writeKeyName(const char *key)
 {
     this->out << "\"" << key << "\": ";
@@ -60,7 +26,9 @@ void AsmParser::JsonWriter::writeKeyName(const char *key)
 
 void AsmParser::JsonWriter::writeKeyName(const std::string_view key)
 {
-    this->out << "\"" << escape(key) << "\": ";
+    this->out << "\"";
+    this->out.appendEscaped(key);
+    this->out << "\": ";
 }
 
 void AsmParser::JsonWriter::writeKvNull(const char *key, const jsonopt opts)
@@ -84,7 +52,9 @@ void AsmParser::JsonWriter::writeValue(const std::string &value, const jsonopt o
     if (opts == jsonopt::prefixwithcomma)
         this->out << ", ";
 
-    this->out << "\"" << escape(value) << "\"";
+    this->out << "\"";
+    this->out.appendEscaped(value);
+    this->out << "\"";
 
     if (opts == jsonopt::trailingcomma)
         this->out << ", ";
@@ -98,7 +68,9 @@ void AsmParser::JsonWriter::writeValue(const std::string_view value, const jsono
     if (opts == jsonopt::prefixwithcomma)
         this->out << ", ";
 
-    this->out << "\"" << escape(value) << "\"";
+    this->out << "\"";
+    this->out.appendEscaped(value);
+    this->out << "\"";
 
     if (opts == jsonopt::trailingcomma)
         this->out << ", ";
@@ -412,6 +384,8 @@ void AsmParser::JsonWriter::JsonWriter::write()
     this->out << "}";
     if (this->prettyPrint)
         this->out << "\n";
+
+    this->out.flush();
 }
 
 
@@ -660,4 +634,6 @@ void AsmParser::DebugJsonWriter::write()
     this->out << "}";
     if (this->prettyPrint)
         this->out << "\n";
+
+    this->out.flush();
 }
