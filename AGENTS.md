@@ -18,6 +18,8 @@ cmake -B build-release -G Ninja -S . -DCMAKE_BUILD_TYPE=Release   # needed for b
 cmake --build build-release
 ```
 
+- The shipped Linux executable is built by `scripts/build-release.sh`, a profile-guided Release build that CI and the benchmarks both use. It trains on `resources/`, so benchmark results on those files look slightly better than on unseen input.
+- CI uses Compiler Explorer's own GCC (`.github/actions/setup-build`), which is newer than the runner's and production's, so Linux Release builds link libstdc++ statically.
 - Warnings are errors: `-Werror -Wall -Wextra -Wconversion`. Watch for implicit narrowing.
 - Binaries end up in `build/src/asm-parser` and `build/src/test/asm-parser-test`.
 - `known-leaks.txt` is an LSan suppression list (`LSAN_OPTIONS=suppressions=known-leaks.txt`) for the locale leak in Debug builds.

@@ -52,3 +52,7 @@ $ make test
 (see https://github.com/compiler-explorer/asm-parser/blob/main/build.sh for an example, you might need to configure PATH first before doing so)
 
 The built executable should be found in the path `./build/src/asm-parser` .
+
+### Building a release
+
+`CC=gcc CXX=g++ scripts/build-release.sh` makes the optimised build that is shipped for Linux, in `build-release`. It needs GCC, and `conan` on your `PATH`.
