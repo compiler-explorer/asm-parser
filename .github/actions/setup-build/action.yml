@@ -1,0 +1,42 @@
+name: Set up the Linux build
+description: Installs Compiler Explorer's own GCC and Conan, and sets CC and CXX
+
+runs:
+  using: composite
+  steps:
+    - name: Cache GCC
+      id: cache-gcc
+      uses: actions/cache@v6
+      with:
+        path: ~/gcc-16.2.0
+        key: ce-gcc-16.2.0-${{ runner.os }}-${{ runner.arch }}
+
+    - name: Download GCC
+      if: steps.cache-gcc.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        archive="$RUNNER_TEMP/gcc-16.2.0.tar.xz"
+        curl -sSfL --retry 3 https://compiler-explorer.s3.amazonaws.com/opt/gcc-16.2.0.tar.xz -o "$archive"
+        echo "7bffbfc6b2eb997a7a6e3cbd013372b41de5746850ded8b6453f9820e5678828  $archive" | sha256sum --check
+        tar -xJf "$archive" -C ~
+        rm "$archive"
+
+    - name: Use GCC
+      shell: bash
+      run: |
+        echo "CC=$HOME/gcc-16.2.0/bin/gcc" >> "$GITHUB_ENV"
+        echo "CXX=$HOME/gcc-16.2.0/bin/g++" >> "$GITHUB_ENV"
+        ~/gcc-16.2.0/bin/g++ --version
+
+    - name: Install Conan
+      uses: turtlebrowser/get-conan@v1.2
+      with:
+        version: 2.36.0
+
+    - name: Configure Conan
+      shell: bash
+      run: |
+        conan profile detect
+        sed -i 's/compiler\.cppstd=.*/compiler.cppstd=20/g' ~/.conan2/profiles/default
+        conan install --build=missing --build=fmt/11.0.0 .

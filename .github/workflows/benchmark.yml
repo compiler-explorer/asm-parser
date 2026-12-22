@@ -27,25 +27,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Install Conan
-        id: conan
-        uses: turtlebrowser/get-conan@v1.2
-        with:
-          version: 2.8.1
-
-      - name: Configure conan
-        run: |
-          CC=gcc-12 CXX=g++-12 conan profile detect
-          sed -i 's/compiler\.cppstd=.*/compiler.cppstd=20/g' ~/.conan2/profiles/default
-          conan install --build=fmt/11.0.0 .
+      - uses: ./.github/actions/setup-build
 
       - name: Build (Release)
-        run: |
-          CURDIR=$PWD
-          mkdir -p build-release
-          cd build-release
-          cmake "-DCMAKE_PROJECT_TOP_LEVEL_INCLUDES=$CURDIR/conan_provider.cmake" -DCMAKE_C_COMPILER=/usr/bin/gcc-12 -DCMAKE_CXX_COMPILER=/usr/bin/g++-12 -DCMAKE_BUILD_TYPE=Release ..
-          cmake --build .
+        run: scripts/build-release.sh
 
       - name: Run benchmarks
         env:

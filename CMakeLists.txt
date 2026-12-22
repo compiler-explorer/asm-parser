@@ -13,12 +13,10 @@ set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -O3")
 if(MINGW)
     # Link everything statically so the executable doesn't depend on the MinGW runtime DLLs
     set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -static")
+elseif(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    # The GCC used for releases is newer than the libstdc++ on the machines that run it
+    set(CMAKE_EXE_LINKER_FLAGS_RELEASE "${CMAKE_EXE_LINKER_FLAGS_RELEASE} -static-libstdc++ -static-libgcc")
 endif()
-
-include(CheckIPOSupported)
-check_ipo_supported()
-set(CMAKE_INTERPROCEDURAL_OPTIMIZATION TRUE)
-set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_DEBUG FALSE)
 
 enable_testing()
 
