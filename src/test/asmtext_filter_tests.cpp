@@ -6,11 +6,14 @@ auto directoryDisposer = ApprovalTests::Approvals::useApprovalsSubdirectory("../
 
 #include "../objdump/parser.hpp"
 #include "../types/filter.hpp"
+#include "../utils/jsonwriter.hpp"
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <memory>
 #include <sstream>
+#include <vector>
 
 TEST_CASE("HelloApprovals")
 {
@@ -560,6 +563,42 @@ TEST_CASE("the source after a function label", "[asm]")
             CHECK_FALSE(hasLine(output, "_setargv:"));
         }
     }
+}
+
+TEST_CASE("Hexagon llvm-objdump repeats the instruction word after the opcode bytes", "[binary][json]")
+{
+    AsmParser::Filter filter;
+    filter.binary = true;
+    const auto output = parseObjdump(readResource("hexagon-llvm-objdump.asm"), filter);
+
+    CHECK(output.json.find(R"("opcodes": ["11", "40", "00", "78"], "address": 4)") != std::string::npos);
+    CHECK(output.json.find('\t') == std::string::npos);
+    CHECK(hasLine(output, " r17 = #0x0"));
+}
+
+TEST_CASE("tabs can separate opcode bytes", "[binary][json]")
+{
+    AsmParser::Filter filter;
+    filter.binary = true;
+    const auto output = parseObjdump("00000000 <f>:\n  4:\t31\tc0   \txor eax,eax\n"
+                                     "  6:\t11 40 00 78\t12345678   \tother\n",
+                                     filter);
+
+    CHECK(output.json.find(R"("opcodes": ["31", "c0"])") != std::string::npos);
+    CHECK(output.json.find(R"("opcodes": ["11", "40", "00", "78", "12345678"])") != std::string::npos);
+}
+
+TEST_CASE("opcode strings are escaped in the JSON", "[json]")
+{
+    std::vector<std::unique_ptr<AsmParser::asm_line_v>> lines;
+    lines.push_back(std::make_unique<AsmParser::asm_line_v>());
+    lines.front()->opcodes = { "78\t", "\"\\", "\x17" };
+    std::stringstream json;
+    AsmParser::JsonWriter writer(json, lines, {}, {}, lines.size());
+    writer.setReproducible();
+    writer.write();
+
+    CHECK(json.str().find(R"("opcodes": ["78\t", "\"\\", "\u0017"])") != std::string::npos);
 }
 
 TEST_CASE("control characters in a symbol name are escaped in the JSON", "[json]")

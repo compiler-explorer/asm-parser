@@ -301,10 +301,12 @@ void AsmParser::ObjDumpParser::opcodes()
 {
     if (!this->state.ignoreUntilNextLabel)
     {
+        auto &opcodes = this->state.currentLine.opcodes;
         std::string opcode{};
+        bool afterTab = false;
         for (auto c : this->state.text)
         {
-            if (c != ' ')
+            if (!is_whitespace(c))
             {
                 opcode += c;
             }
@@ -312,9 +314,15 @@ void AsmParser::ObjDumpParser::opcodes()
             {
                 if (!opcode.empty())
                 {
-                    this->state.currentLine.opcodes.push_back(opcode);
+                    // Hexagon llvm-objdump repeats the four little-endian bytes as a word in a separate column.
+                    if (afterTab && opcode.size() == 8 && opcodes.size() == 4 &&
+                        opcode == opcodes[3] + opcodes[2] + opcodes[1] + opcodes[0])
+                        break;
+
+                    opcodes.push_back(opcode);
                     opcode.clear();
                 }
+                afterTab = c == '\t';
             }
         }
     }

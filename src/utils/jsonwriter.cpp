@@ -287,18 +287,10 @@ void AsmParser::JsonWriter::writeOpcodesArray(const asm_line_v *line)
 {
     this->out << "[";
     bool firstOpcode = true;
-    for (auto &opcode : line->opcodes)
+    for (const auto &opcode : line->opcodes)
     {
-        if (!firstOpcode)
-        {
-            this->out << ", ";
-        }
-        else
-        {
-            firstOpcode = false;
-        }
-
-        this->out << "\"" << opcode << "\"";
+        this->writeValue(opcode, firstOpcode ? jsonopt::none : jsonopt::prefixwithcomma);
+        firstOpcode = false;
     }
     this->out << "]";
 }
