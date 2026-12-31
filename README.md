@@ -4,7 +4,7 @@ Categorises and filters assembly in a way that's understood by Compiler Explorer
 
 Possible filters as command line parameters:
 
-* `-binary` changes to the Binary mode filtering that's based on the assembly output from GNU Objdump
+* `-binary` changes to the Binary mode filtering that's based on the assembly output from GNU Objdump. For WebAssembly this keeps `__original_main` visible alongside the main wrapper
 * `-unused_labels` try to filter out functions that aren't strongly used
 * `-directives` filter out .directives
 * `-comment_only` filter out comments

@@ -580,6 +580,18 @@ TEST_CASE("control characters in a symbol name are escaped in the JSON", "[json]
                        }));
 }
 
+TEST_CASE("WebAssembly main keeps the body behind the wrapper", "[binary]")
+{
+    // Clang emits a numeric call without a symbolic reference to __original_main.
+    AsmParser::Filter filter;
+    filter.binary = true;
+    const auto output = parseObjdump(readResource("wasm-main.asm"), filter);
+
+    CHECK(hasLine(output, "__original_main:"));
+    CHECK(hasLine(output, " i32.const\t42"));
+    CHECK(hasLine(output, "main:"));
+}
+
 TEST_CASE("AVR interrupt handlers aren't hidden as runtime functions", "[binary]")
 {
     // avr-gcc names an ISR after its vector, e.g. ISR(TIMER0_COMP_vect) becomes __vector_10 (CE#7361)
